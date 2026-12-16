@@ -143,3 +143,6 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+# Where HookSafe forwards each event after receiving it.
+HOOKSAFE_TARGET_URL = os.environ.get("HOOKSAFE_TARGET_URL", "http://127.0.0.1:9000/")
