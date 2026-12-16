@@ -13,7 +13,7 @@ def is_valid_signature(secret: str, body: bytes, header_value: str | None) -> bo
     compare_digest is used so the check takes the same time whether the
     first or the last character is wrong (prevents timing attacks).
     """
-    if not header_value or not header_value.startswith("sha256="):
+    if not header_value or not header_value.lower().startswith("sha256="):
         return False
     received = header_value[len("sha256="):]
     expected = sign(secret, body)
