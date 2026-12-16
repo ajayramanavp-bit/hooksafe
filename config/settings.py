@@ -146,3 +146,6 @@ MAILERS = {
 
 # Where HookSafe forwards each event after receiving it.
 HOOKSAFE_TARGET_URL = os.environ.get("HOOKSAFE_TARGET_URL", "http://127.0.0.1:9000/")
+
+# Key required (header X-Admin-Key) to list or replay dead events.
+HOOKSAFE_ADMIN_KEY = os.environ.get("HOOKSAFE_ADMIN_KEY", "dev-admin-key")
