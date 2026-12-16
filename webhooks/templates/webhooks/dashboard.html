@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="2">
+<title>HookSafe</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #e4e7ec; --line-soft: #f0f2f5;
+    --text: #101828; --muted: #667085; --accent: #2563eb; --accent-soft: #eff4ff;
+    --ok: #067647; --ok-bg: #ecfdf3; --wait: #b54708; --wait-bg: #fffaeb; --dead: #b42318; --dead-bg: #fef3f2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .topbar { background: var(--card); border-bottom: 1px solid var(--line); }
+  .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 15px; }
+  .live { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #12b76a; box-shadow: 0 0 0 3px #d1fadf; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; }
+  .head h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
+  .head p { margin: 4px 0 0; color: var(--muted); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+  .stat .label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .stat .num { font-size: 32px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; margin-top: 6px; }
+  .stat .hint { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .swatch { width: 8px; height: 8px; border-radius: 50%; }
+  .s-ok { background: #12b76a; } .s-wait { background: #f79009; } .s-dead { background: #f04438; } .s-rate { background: var(--accent); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+  .card-head { padding: 16px 20px 0; display: flex; align-items: baseline; justify-content: space-between; }
+  .card-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .card-head span { color: var(--muted); font-size: 12.5px; }
+
+  .chart { padding: 14px 20px 14px; }
+  .bars { height: 96px; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--line); }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; background: #b2ccff; min-height: 2px; }
+  .bar.has { background: var(--accent); }
+  .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+  .table-card { margin-top: 16px; overflow: hidden; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 9px; }
+  .tab { padding: 5px 12px; border-radius: 7px; color: var(--muted); text-decoration: none; font-weight: 500; font-size: 13px; }
+  .tab small { margin-left: 4px; opacity: .8; }
+  .tab:hover { color: var(--text); }
+  .tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(16,24,40,.1); }
+  .search input { font: inherit; width: 240px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+  .search input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; min-width: 680px; border-collapse: collapse; }
+  th { text-align: left; padding: 10px 20px; font-size: 12px; font-weight: 600; color: var(--muted); background: #fafbfc; border-bottom: 1px solid var(--line); }
+  td { padding: 14px 20px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: #fafbfc; }
+  .id { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 13px; font-weight: 500; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 550; }
+  .pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .delivered { color: var(--ok); background: var(--ok-bg); }
+  .pending { color: var(--wait); background: var(--wait-bg); }
+  .dead { color: var(--dead); background: var(--dead-bg); }
+  .detail { max-width: 340px; word-break: break-word; }
+  .err { color: var(--dead); font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .right { text-align: right; }
+  button { font: inherit; font-weight: 550; font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  .empty { padding: 48px 20px; text-align: center; color: var(--muted); }
+  .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+  code { font-family: ui-monospace, Consolas, monospace; background: var(--bg); padding: 2px 6px; border-radius: 5px; font-size: 12.5px; }
+  .foot { color: var(--muted); font-size: 12.5px; margin-top: 12px; }
+
+  @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } .search input { width: 100%; } .search { width: 100%; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="logo">⚓</span> HookSafe</div>
+    <div class="live"><span class="dot"></span> Auto-refreshing every 2 seconds</div>
+  </div>
+</header>
+
+<main>
+  <div class="head">
+    <h1>Webhook events</h1>
+    <p>Every event HookSafe has received, and what happened to it.</p>
+  </div>
+
+  <section class="stats">
+    <div class="stat"><div class="label"><span class="swatch s-ok"></span>Delivered</div><div class="num">{{ delivered }}</div><div class="hint">reached the destination</div></div>
+    <div class="stat"><div class="label"><span class="swatch s-wait"></span>Pending</div><div class="num">{{ pending }}</div><div class="hint">waiting or retrying</div></div>
+    <div class="stat"><div class="label"><span class="swatch s-dead"></span>Dead</div><div class="num">{{ dead }}</div><div class="hint">failed 5 times, needs replay</div></div>
+    <div class="stat"><div class="label"><span class="swatch s-rate"></span>Success rate</div><div class="num">{% if success_rate is None %}&ndash;{% else %}{{ success_rate }}%{% endif %}</div><div class="hint">delivered out of finished</div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Events received</h2><span>per minute, last 30 minutes</span></div>
+    <div class="chart">
+      <div class="bars">
+        {% for bar in chart %}<div class="bar{% if bar.count %} has{% endif %}" style="height: {{ bar.height }}%" title="{{ bar.count }} event{{ bar.count|pluralize }}, {{ bar.minutes_ago }} min ago"></div>{% endfor %}
+      </div>
+      <div class="axis"><span>30 min ago</span><span>15 min ago</span><span>now</span></div>
+    </div>
+  </section>
+
+  <section class="card table-card">
+    <div class="toolbar">
+      <nav class="tabs">
+        {% for t in tabs %}<a class="tab{% if t.active %} active{% endif %}" href="{{ t.url }}">{{ t.label }}<small>{{ t.count }}</small></a>{% endfor %}
+      </nav>
+      <form class="search" method="get">
+        <input type="hidden" name="key" value="{{ key }}">
+        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+        <input type="search" name="q" value="{{ search }}" placeholder="Search event id">
+      </form>
+    </div>
+
+    {% if events %}
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Event</th><th>Status</th><th>Attempts</th><th>Detail</th><th></th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td><div class="id">{{ e.event_id }}</div><div class="sub">received {{ e.received_ago }} ago</div></td>
+          <td><span class="pill {{ e.status }}"><i></i>{{ e.status|capfirst }}</span></td>
+          <td>{{ e.attempts }} <span class="sub">of 5</span></td>
+          <td class="detail">
+            {% if e.status == "delivered" %}<span class="sub">Delivered {{ e.delivered_ago }} ago</span>
+            {% elif e.status == "pending" and e.attempts %}<div>Retrying in {{ e.retry_in }}</div><div class="err">{{ e.last_error }}</div>
+            {% elif e.status == "pending" %}<span class="sub">Waiting for the worker</span>
+            {% else %}<div class="err">{{ e.last_error }}</div>{% endif %}
+          </td>
+          <td class="right">
+            {% if e.status == "dead" %}
+            <form method="post" action="/dashboard/replay/{{ e.event_id }}/">
+              {% csrf_token %}
+              <input type="hidden" name="key" value="{{ key }}">
+              <button type="submit">Replay</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      {% if search or status_filter %}<b>No matching events</b>Try a different filter or search.
+      {% else %}<b>No events yet</b>Send one with <code>python demo/send_event.py evt_1</code>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+  <p class="foot">Showing up to the latest 50 events.</p>
+</main>
+</body>
+</html>

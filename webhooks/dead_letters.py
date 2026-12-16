@@ -8,6 +8,13 @@ from rest_framework.views import APIView
 
 from .models import WebhookEvent
 
+def requeue(event):
+    """Put an event back in the queue so the worker delivers it again."""
+    event.status = "pending"
+    event.attempts = 0
+    event.next_attempt_at = timezone.now()
+    event.save()
+
 
 def has_admin_key(request):
     given = request.headers.get("X-Admin-Key", "")
@@ -54,8 +61,7 @@ class ReplayDeadLetter(APIView):
                 {"error": f"only dead events can be replayed (this one is {event.status})"},
                 status=status.HTTP_409_CONFLICT,
             )
-        event.status = "pending"
-        event.attempts = 0
-        event.next_attempt_at = timezone.now()
-        event.save()
+        
+        
+        requeue(event)  
         return Response({"status": "queued for replay"})
